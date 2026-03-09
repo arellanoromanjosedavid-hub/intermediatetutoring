@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammar Meal Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  :root {
+    --mcred: #DA291C;
+    --mcyellow: #FFC72C;
+    --mcdark: #27251F;
+    --mcwhite: #FFFDE7;
+    --mcgray: #6B6B6B;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--mcdark);
+    font-family: 'Press Start 2P', monospace;
+    color: var(--mcwhite);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: repeating-conic-gradient(#1a1a1a 0% 25%, #222 0% 50%);
+    background-size: 16px 16px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    background: var(--mcred);
+    width: 100%;
+    padding: 16px;
+    text-align: center;
+    border-bottom: 8px solid var(--mcyellow);
+    position: relative;
+    z-index: 10;
+  }
+
+  header h1 { color: var(--mcyellow); font-size: 14px; text-shadow: 3px 3px 0 var(--mcdark); letter-spacing: 2px; }
+  header p  { color: var(--mcwhite); font-size: 7px; margin-top: 6px; text-shadow: 1px 1px 0 var(--mcdark); }
+  .arches   { font-size: 22px; display: block; margin-bottom: 4px; filter: drop-shadow(2px 2px 0 var(--mcdark)); }
+
+  .main {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+    max-width: 1100px;
+    padding: 20px;
+    position: relative;
+    z-index: 10;
+    align-items: flex-start;
+  }
+
+  .quiz-panel {
+    flex: 1;
+    background: #1a1a1a;
+    border: 4px solid var(--mcyellow);
+    box-shadow: 6px 6px 0 var(--mcred);
+    padding: 20px;
+    min-width: 0;
+  }
+
+  .topic-badge {
+    display: inline-block;
+    background: var(--mcred);
+    color: var(--mcyellow);
+    font-size: 6px;
+    padding: 4px 8px;
+    border: 2px solid var(--mcyellow);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  .question-num { color: var(--mcyellow); font-size: 7px; margin-bottom: 8px; }
+
+  .question-text {
+    font-size: 9px;
+    line-height: 1.8;
+    color: var(--mcwhite);
+    margin-bottom: 18px;
+    border-left: 4px solid var(--mcyellow);
+    padding-left: 10px;
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  .blank {
+    display: inline-block;
+    width: 70px;
+    border-bottom: 3px solid var(--mcyellow);
+    color: var(--mcyellow);
+    text-align: center;
+    vertical-align: bottom;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+
+  .option-btn {
+    background: var(--mcdark);
+    border: 3px solid var(--mcgray);
+    color: var(--mcwhite);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.6;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: var(--mcyellow);
+    color: var(--mcdark);
+    border-color: var(--mcyellow);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--mcred);
+  }
+
+  .option-btn.correct { background: #2e7d32; border-color: #66bb6a; color: #fff; box-shadow: 3px 3px 0 #1b5e20; }
+  .option-btn.wrong   { background: var(--mcred); border-color: #ff6b6b; color: #fff; box-shadow: 3px 3px 0 #8b0000; }
+  .option-btn:disabled { cursor: default; }
+
+  .feedback {
+    margin-top: 12px; font-size: 7px; padding: 8px;
+    border: 2px solid; min-height: 20px; line-height: 1.6; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.good { border-color: #66bb6a; color: #66bb6a; background: #0a2e0a; }
+  .feedback.bad  { border-color: #ff6b6b; color: #ff6b6b; background: #2e0a0a; }
+
+  .next-btn {
+    margin-top: 14px;
+    background: var(--mcyellow);
+    border: 3px solid var(--mcdark);
+    color: var(--mcdark);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    padding: 10px 18px;
+    cursor: pointer;
+    display: none;
+    box-shadow: 3px 3px 0 var(--mcred);
+  }
+  .next-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--mcred); }
+  .next-btn.show { display: inline-block; }
+
+  .score-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px; padding-bottom: 10px;
+    border-bottom: 3px solid var(--mcyellow);
+    font-size: 7px; color: var(--mcyellow);
+  }
+
+  .progress-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .dot {
+    width: 10px; height: 10px;
+    border: 2px solid var(--mcgray);
+    background: transparent;
+  }
+  .dot.done-right { background: #66bb6a; border-color: #66bb6a; }
+  .dot.done-wrong { background: var(--mcred); border-color: var(--mcred); }
+  .dot.current    { border-color: var(--mcyellow); background: var(--mcyellow); animation: blink .7s step-end infinite; }
+
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .soda-panel {
+    width: 210px;
+    flex-shrink: 0;
+    background: #1a1a1a;
+    border: 4px solid var(--mcyellow);
+    box-shadow: 6px 6px 0 var(--mcred);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .soda-panel h2 { font-size: 6px; color: var(--mcyellow); text-align: center; text-shadow: 1px 1px 0 #000; }
+
+  canvas#sodaCanvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    width: 178px;
+    height: 240px;
+    border: 3px solid var(--mcgray);
+  }
+
+  .soda-score { font-size: 7px; color: var(--mcwhite); text-align: center; line-height: 1.8; }
+  .soda-score span { color: var(--mcyellow); display: block; font-size: 14px; margin-top: 4px; }
+
+  .results-screen { display: none; text-align: center; padding: 20px; }
+  .results-screen.show { display: block; }
+  .results-screen h2 { color: var(--mcyellow); font-size: 12px; margin-bottom: 16px; text-shadow: 3px 3px 0 var(--mcred); }
+  .final-score { font-size: 9px; color: var(--mcwhite); margin-bottom: 20px; line-height: 2; }
+  .final-score strong { color: var(--mcyellow); font-size: 24px; display: block; }
+  .restart-btn {
+    background: var(--mcred); border: 3px solid var(--mcyellow);
+    color: var(--mcyellow); font-family: 'Press Start 2P', monospace;
+    font-size: 8px; padding: 12px 20px; cursor: pointer; box-shadow: 4px 4px 0 var(--mcdark);
+  }
+  .restart-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--mcdark); }
+  .result-list { text-align: left; margin-bottom: 20px; }
+  .result-item { font-size: 6px; line-height: 2; padding: 4px 0; border-bottom: 1px solid #333; }
+  .result-item .ri { color: #66bb6a; }
+  .result-item .rw { color: #ff6b6b; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>INTERMEDIATE 1 REVIEW</h1>
+  <p>fill in the blanks — fill your coke!</p>
+</header>
+
+<div class="main">
+
+  <div class="quiz-panel" id="quizPanel">
+    <div class="score-bar">
+      <div>Q<span id="qNum">1</span>/11</div>
+      <div class="progress-dots" id="progressDots"></div>
+      <div>&#10003; <span id="scoreCount">0</span></div>
+    </div>
+
+    <div id="quizContent">
+      <div class="topic-badge" id="topicBadge">TOPIC</div>
+      <div class="question-num" id="questionNum"></div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsContainer"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">NEXT &gt;</button>
+    </div>
+
+    <div class="results-screen" id="resultsScreen">
+      <h2>MEAL COMPLETE!</h2>
+      <div class="final-score">you scored<strong id="finalScore">0/11</strong></div>
+      <div class="result-list" id="resultList"></div>
+      <button class="restart-btn" onclick="restartQuiz()">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div class="soda-panel">
+    <h2>YOUR COKE</h2>
+    <canvas id="sodaCanvas" width="44" height="60"></canvas>
+    <div class="soda-score">correct answers<span id="sodaLevel">0 / 11</span></div>
+  </div>
+
+</div>
+
+<script>
+const questionBank = [
+  {
+    topic: "WOULD / COULD / SHOULD",
+    questions: [
+      { text: "You look tired. You ___ go to bed now.", options: ["would", "could", "should"], answer: 2 },
+      { text: "___ you help me with my bag, please?", options: ["Should", "Could", "Would"], answer: 1 },
+      { text: "She said she ___ call me after lunch.", options: ["could", "should", "would"], answer: 2 },
+      { text: "You ___ eat more vegetables. They are good for you.", options: ["would", "could", "should"], answer: 2 },
+      { text: "I ___ speak a little Spanish when I was a child.", options: ["would", "should", "could"], answer: 2 },
+      { text: "___ you like a cup of tea?", options: ["Could", "Should", "Would"], answer: 2 },
+    ]
+  },
+  {
+    topic: "MIGHT / MAY",
+    questions: [
+      { text: "It is cloudy. It ___ rain today.", options: ["might", "may", "either works"], answer: 2 },
+      { text: "She is not here. She ___ be at the shops.", options: ["may", "might", "either works"], answer: 2 },
+      { text: "___ I open the window, please?", options: ["Might", "May", "Should"], answer: 1 },
+      { text: "He ___ not come to class today. He is sick.", options: ["might", "may", "either works"], answer: 2 },
+      { text: "___ I sit here?", options: ["Might", "May", "Would"], answer: 1 },
+      { text: "I ___ go to the park later. I am not sure.", options: ["may", "might", "either works"], answer: 2 },
+    ]
+  },
+  {
+    topic: "PRESENT PERFECT",
+    questions: [
+      { text: "I ___ never ___ sushi.", options: ["have / eaten", "did / eat", "was / eating"], answer: 0 },
+      { text: "She ___ already ___ her lunch.", options: ["did / finish", "has / finished", "is / finishing"], answer: 1 },
+      { text: "They ___ lived here since 2015.", options: ["had", "have", "did"], answer: 1 },
+      { text: "We ___ just ___ a new TV.", options: ["have / bought", "did / buy", "were / buying"], answer: 0 },
+      { text: "He ___ worked at this shop for two years.", options: ["did", "was", "has"], answer: 2 },
+      { text: "I ___ seen that film before.", options: ["was", "did", "have"], answer: 2 },
+    ]
+  },
+  {
+    topic: "WILL",
+    questions: [
+      { text: "Don't worry. I ___ help you.", options: ["will", "going to", "would"], answer: 0 },
+      { text: "I think it ___ be hot tomorrow.", options: ["going to", "will", "would"], answer: 1 },
+      { text: "She ___ probably be late. She always is.", options: ["will", "is going to", "has"], answer: 0 },
+      { text: "I promise I ___ tell anyone.", options: ["won't", "am not going to", "don't"], answer: 0 },
+      { text: "The bus ___ arrive at eight o'clock.", options: ["is going to", "will", "would"], answer: 1 },
+      { text: "One day, people ___ live on the moon.", options: ["are going to", "will", "would"], answer: 1 },
+    ]
+  },
+  {
+    topic: "GOING TO",
+    questions: [
+      { text: "Look at those clouds! It ___ rain.", options: ["will", "is going to", "might"], answer: 1 },
+      { text: "She ___ have a baby. You can see!", options: ["will", "is going to", "has"], answer: 1 },
+      { text: "We ___ visit Paris next summer. We have the tickets.", options: ["will", "are going to", "were"], answer: 1 },
+      { text: "He ___ study English at university.", options: ["will", "is going to", "has"], answer: 1 },
+      { text: "Be careful! You ___ fall!", options: ["will", "are going to", "would"], answer: 1 },
+      { text: "I ___ clean my room tonight. I planned it.", options: ["will", "am going to", "was"], answer: 1 },
+    ]
+  },
+  {
+    topic: "WH QUESTIONS DO/DOES",
+    questions: [
+      { text: "Where does she ___? Near the school.", options: ["lives", "live", "lived"], answer: 1 },
+      { text: "What do you ___ at the weekend? I play football.", options: ["does", "did", "do"], answer: 2 },
+      { text: "Who does he ___ at school? His friends.", options: ["likes", "liked", "like"], answer: 2 },
+      { text: "How do they ___ to work? By bus.", options: ["goes", "went", "go"], answer: 2 },
+      { text: "Why does she ___ English? Because she loves it.", options: ["studies", "studied", "study"], answer: 2 },
+      { text: "What do your parents ___? They are teachers.", options: ["does", "did", "do"], answer: 2 },
+    ]
+  },
+  {
+    topic: "PAST SIMPLE",
+    questions: [
+      { text: "She ___ to the park yesterday.", options: ["goes", "went", "has gone"], answer: 1 },
+      { text: "They ___ a new dog last week.", options: ["get", "got", "have got"], answer: 1 },
+      { text: "He ___ not go to school yesterday.", options: ["does", "did", "has"], answer: 1 },
+      { text: "___ you see your friend on Sunday?", options: ["Have", "Did", "Were"], answer: 1 },
+      { text: "We ___ at a small hotel near the beach last summer.", options: ["stay", "stayed", "have stayed"], answer: 1 },
+      { text: "I ___ my teacher at the supermarket this morning.", options: ["see", "seen", "saw"], answer: 2 },
+    ]
+  },
+  {
+    topic: "1ST & 2ND CONDITIONAL",
+    questions: [
+      { text: "If it ___ tomorrow, we will stay home.", options: ["rained", "rains", "will rain"], answer: 1 },
+      { text: "If I ___ a dog, I would call it Max.", options: ["have", "had", "will have"], answer: 1 },
+      { text: "She ___ happy if she passes the test.", options: ["would be", "will be", "was"], answer: 1 },
+      { text: "If he ___ more time, he would read more books.", options: ["has", "had", "will have"], answer: 1 },
+      { text: "What would you do if you ___ a lot of money?", options: ["find", "found", "will find"], answer: 1 },
+      { text: "If they leave now, they ___ catch the bus.", options: ["would", "will", "had"], answer: 1 },
+    ]
+  },
+  {
+    topic: "NEITHER / EITHER",
+    questions: [
+      { text: "I don't like coffee. ___ do I.", options: ["So", "Neither", "Either"], answer: 1 },
+      { text: "___ cafe was open. Both were closed.", options: ["Either", "Neither", "Both"], answer: 1 },
+      { text: "You can take ___ bus. Both go to the centre.", options: ["neither", "either", "none"], answer: 1 },
+      { text: "She doesn't want to go. ___ does he.", options: ["So", "Either", "Neither"], answer: 2 },
+      { text: "I didn't like ___ film last night.", options: ["neither", "either", "both"], answer: 1 },
+      { text: "___ answer is right. They are both wrong.", options: ["Either", "Neither", "Both"], answer: 1 },
+    ]
+  },
+  {
+    topic: "ALSO / TOO / AS WELL",
+    questions: [
+      { text: "She likes cats. She likes dogs ___.", options: ["also", "too", "either"], answer: 1 },
+      { text: "He is a teacher. He is ___ a writer.", options: ["too", "as well", "also"], answer: 2 },
+      { text: "I love pizza. I love pasta ___.", options: ["also", "as well", "either"], answer: 1 },
+      { text: "We can walk. We can ___ take the bus.", options: ["too", "as well", "also"], answer: 2 },
+      { text: "She has a cat and a dog ___.", options: ["also", "either", "as well"], answer: 2 },
+      { text: "Tom came to the party. Ana came ___.", options: ["also", "too", "as well"], answer: 1 },
+    ]
+  },
+  {
+    topic: "COMPARATIVES & SUPERLATIVES",
+    questions: [
+      { text: "This bag is ___ than my old one.", options: ["more heavy", "heavier", "heaviest"], answer: 1 },
+      { text: "She is the ___ girl in the class.", options: ["taller", "more tall", "tallest"], answer: 2 },
+      { text: "My town is ___ than the city.", options: ["more small", "smaller", "smallest"], answer: 1 },
+      { text: "Yesterday was the ___ day of my life!", options: ["worse", "bad", "worst"], answer: 2 },
+      { text: "He runs ___ than his friend.", options: ["more fast", "faster", "fastest"], answer: 1 },
+      { text: "This is the ___ ice cream in town!", options: ["more good", "better", "best"], answer: 2 },
+    ]
+  },
+];
+
+// ===================== QUIZ STATE =====================
+let quiz = [], currentQ = 0, score = 0, answered = [], results = [];
+
+function buildQuiz() {
+  quiz = questionBank.map(topic => {
+    const idx = Math.floor(Math.random() * topic.questions.length);
+    return { topic: topic.topic, ...topic.questions[idx] };
+  });
+  currentQ = 0; score = 0;
+  answered = new Array(11).fill(null);
+  results = [];
+}
+
+function renderProgress() {
+  const dots = document.getElementById('progressDots');
+  dots.innerHTML = '';
+  for (let i = 0; i < 11; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    if (i === currentQ) d.classList.add('current');
+    else if (answered[i] === true)  d.classList.add('done-right');
+    else if (answered[i] === false) d.classList.add('done-wrong');
+    dots.appendChild(d);
+  }
+  document.getElementById('qNum').textContent = currentQ + 1;
+  document.getElementById('scoreCount').textContent = score;
+}
+
+function renderQuestion() {
+  if (currentQ >= 11) { showResults(); return; }
+  const q = quiz[currentQ];
+  document.getElementById('topicBadge').textContent = q.topic;
+  document.getElementById('questionNum').textContent = 'QUESTION ' + (currentQ + 1) + ' OF 11';
+  document.getElementById('questionText').innerHTML = q.text.replace('___', '<span class="blank">___</span>');
+  const opts = document.getElementById('optionsContainer');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = ['A', 'B', 'C'][i] + ') ' + opt;
+    btn.onclick = () => selectAnswer(i);
+    opts.appendChild(btn);
+  });
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').className = 'next-btn';
+  renderProgress();
+}
+
+function selectAnswer(chosen) {
+  const q = quiz[currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  const isRight = chosen === q.answer;
+  btns[chosen].classList.add(isRight ? 'correct' : 'wrong');
+  if (!isRight) btns[q.answer].classList.add('correct');
+  const fb = document.getElementById('feedback');
+  if (isRight) {
+    fb.textContent = 'CORRECT! Nice work!';
+    fb.className = 'feedback show good';
+    score++;
+    answered[currentQ] = true;
+    animatePour(score);
+    document.getElementById('sodaLevel').textContent = score + ' / 11';
+  } else {
+    fb.textContent = 'WRONG! Answer: ' + q.options[q.answer];
+    fb.className = 'feedback show bad';
+    answered[currentQ] = false;
+  }
+  results.push({ topic: q.topic, correct: isRight });
+  document.getElementById('nextBtn').className = 'next-btn show';
+  renderProgress();
+}
+
+function nextQuestion() { currentQ++; renderQuestion(); }
+
+// ===================== PIXEL COKE CANVAS =====================
+const canvas = document.getElementById('sodaCanvas');
+const ctx = canvas.getContext('2d');
+const W = 44, H = 60;
+
+// Glass geometry (trapezoid, wider at top)
+const GX_TL = 6,  GX_TR = W - 6;   // top-left / top-right inner
+const GX_BL = 8,  GX_BR = W - 8;   // bottom-left / bottom-right inner
+const G_TOP = 16;                    // y of glass rim
+const G_BOT = H - 4;                 // y of glass bottom
+const GLASS_H = G_BOT - G_TOP;
+
+// Tap geometry
+const TAP_X = Math.round(W / 2);    // center x of tap nozzle
+const TAP_Y = G_TOP - 1;            // y of tap nozzle exit
+
+let currentFill = 0;   // 0..1
+let targetFill  = 0;
+let pourDrops   = [];
+let bubbles     = [];
+let animFrame   = null;
+
+// Interpolate glass x-boundaries at a given y
+function gx(y) {
+  const t = (y - G_TOP) / GLASS_H;
+  const tc = Math.max(0, Math.min(1, t));
+  return {
+    L: Math.round(GX_TL + (GX_BL - GX_TL) * tc),
+    R: Math.round(GX_TR + (GX_BR - GX_TR) * tc)
+  };
+}
+
+function drawScene() {
+  ctx.clearRect(0, 0, W, H);
+
+  // =============================================
+  // LAYER 1: DISPENSER MACHINE BACKGROUND
+  // =============================================
+
+  // Machine body — dark metal casing, full canvas
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(0, 0, W, H);
+
+  // Machine panel — slightly lighter slab behind glass area
+  ctx.fillStyle = '#252525';
+  ctx.fillRect(2, G_TOP, W - 4, G_BOT - G_TOP + 3);
+
+  // Machine side chrome strips
+  ctx.fillStyle = '#3a3a3a';
+  ctx.fillRect(0, G_TOP, 3, G_BOT - G_TOP + 4);
+  ctx.fillRect(W - 3, G_TOP, 3, G_BOT - G_TOP + 4);
+  ctx.fillStyle = '#555';
+  ctx.fillRect(0, G_TOP, 1, G_BOT - G_TOP + 4);
+  ctx.fillRect(W - 1, G_TOP, 1, G_BOT - G_TOP + 4);
+
+  // Horizontal vent lines at bottom of machine
+  for (let vy = G_BOT + 2; vy < H; vy += 2) {
+    ctx.fillStyle = '#333';
+    ctx.fillRect(3, vy, W - 6, 1);
+  }
+
+  // ---- COKE COLE LABEL on machine ----
+  const lblY = Math.round(G_TOP + (G_BOT - G_TOP) * 0.18);
+  ctx.fillStyle = '#c0160e';
+  ctx.fillRect(3, lblY, W - 6, 20);
+  ctx.fillStyle = '#e8251c';
+  ctx.fillRect(3, lblY, W - 6, 1);
+  ctx.fillStyle = '#7a0a06';
+  ctx.fillRect(3, lblY + 19, W - 6, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.fillRect(3, lblY + 9, W - 6, 1);
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 8px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Coke', W / 2, lblY + 6);
+  ctx.fillText('Cole', W / 2, lblY + 15);
+  ctx.restore();
+
+  // ---- TAP MACHINE TOP (nozzle area above glass) ----
+  // Main dispenser head
+  ctx.fillStyle = '#444';
+  ctx.fillRect(TAP_X - 7, 1, 14, 6);
+  ctx.fillStyle = '#5a5a5a';
+  ctx.fillRect(TAP_X - 6, 2, 12, 4);
+  ctx.fillStyle = '#333';
+  ctx.fillRect(TAP_X - 6, 2, 1, 4); // left shadow
+  // Nozzle body
+  ctx.fillStyle = '#3a3a3a';
+  ctx.fillRect(TAP_X - 2, 7, 5, 5);
+  ctx.fillStyle = '#2a2a2a';
+  ctx.fillRect(TAP_X - 1, 11, 3, 2); // nozzle tip
+  // Tap lever — red
+  ctx.fillStyle = '#DA291C';
+  ctx.fillRect(TAP_X + 3, 1, 6, 3);
+  ctx.fillStyle = '#ff5544';
+  ctx.fillRect(TAP_X + 3, 1, 6, 1);
+  ctx.fillStyle = '#8b0c05';
+  ctx.fillRect(TAP_X + 8, 0, 2, 5);
+  // Brand dot on head
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(TAP_X - 1, 3, 1, 1);
+
+  // =============================================
+  // LAYER 2: POUR DROPS (between machine and glass)
+  // =============================================
+  ctx.fillStyle = 'rgba(100,30,0,0.85)';
+  for (const d of pourDrops) {
+    ctx.fillRect(Math.round(d.x) - 1, Math.round(d.y), 2, 2);
+  }
+
+  // =============================================
+  // LAYER 3: COKE LIQUID INSIDE GLASS
+  // =============================================
+  const fillPx = Math.round(currentFill * GLASS_H);
+  const FOAM_H = fillPx > 4 ? 4 : (fillPx > 0 ? 2 : 0); // foam thickness in px
+  const liquidTop = G_BOT - fillPx;          // top of all liquid incl. foam
+  const colaTop   = liquidTop + FOAM_H;       // top of dark cola (below foam)
+
+  if (fillPx > 0) {
+    // ---- Dark cola body ----
+    for (let y = colaTop; y < G_BOT; y++) {
+      const {L, R} = gx(y);
+      const w = R - L;
+      if (w <= 0) continue;
+      const depth = fillPx > FOAM_H ? (y - colaTop) / (fillPx - FOAM_H) : 0;
+      const rv = Math.round(72 - depth * 28);
+      const gv = Math.round(16 - depth * 8);
+      // Semi-transparent so machine shows faintly through
+      ctx.fillStyle = `rgba(${rv},${gv},0,0.88)`;
+      ctx.fillRect(L, y, w, 1);
+    }
+
+    // Amber left-edge highlight (refraction on glass)
+    for (let y = colaTop + 1; y < G_BOT - 2; y++) {
+      const {L} = gx(y);
+      ctx.fillStyle = 'rgba(200,100,10,0.20)';
+      ctx.fillRect(L + 1, y, 2, 1);
+    }
+
+    // ---- BUBBLES — tiny 1px dots near liquid surface ----
+    for (const b of bubbles) {
+      const biy = Math.round(b.y);
+      if (biy >= colaTop && biy <= colaTop + 6) {
+        const {L, R} = gx(biy);
+        if (b.x >= L && b.x <= R - 1) {
+          ctx.fillStyle = 'rgba(200,120,30,0.95)';
+          ctx.fillRect(Math.round(b.x), biy, 1, 1);
+        }
+      }
+    }
+
+    // ---- FOAM LAYER at very top of liquid ----
+    if (FOAM_H > 0) {
+      // Base foam fill — creamy off-white
+      for (let y = liquidTop; y < colaTop; y++) {
+        const {L, R} = gx(y);
+        const w = R - L;
+        if (w <= 0) continue;
+        // Foam is lighter at top, gets a bit more amber toward cola
+        const t = (y - liquidTop) / FOAM_H;
+        const rv = Math.round(230 - t * 40);
+        const gv = Math.round(195 - t * 50);
+        const bv = Math.round(140 - t * 60);
+        ctx.fillStyle = `rgba(${rv},${gv},${bv},0.95)`;
+        ctx.fillRect(L, y, w, 1);
+      }
+
+      // Foam bumps / bubbles on top row — pixel lumps
+      const {L: bL, R: bR} = gx(liquidTop);
+      const foamW = bR - bL;
+      for (let fx = 0; fx < foamW; fx++) {
+        const px = bL + fx;
+        // Alternating pixel heights for a bubbly top edge
+        const lumpH = (fx % 4 === 0) ? 3 : (fx % 2 === 0) ? 2 : 1;
+        const shade = (fx % 4 === 0) ? '#f0e0b0' : (fx % 2 === 0) ? '#e8d090' : '#dfc878';
+        ctx.fillStyle = shade;
+        ctx.fillRect(px, liquidTop - lumpH + 1, 1, lumpH);
+      }
+
+      // Small dark bubble dots inside the foam
+      ctx.fillStyle = 'rgba(160,120,40,0.5)';
+      for (let fi = 0; fi < 5; fi++) {
+        const bx = bL + 2 + (fi * 4) % (foamW - 3);
+        ctx.fillRect(bx, liquidTop + 1, 1, 1);
+      }
+    }
+  }
+
+  // =============================================
+  // LAYER 4: TRANSPARENT GLASS WALLS (thin lines + shine)
+  // =============================================
+
+  // Glass wall — just 1-pixel edges with semi-transparency so machine shows through
+  for (let y = G_TOP; y < G_BOT; y++) {
+    const {L, R} = gx(y);
+    // Outer wall pixel — dark border
+    ctx.fillStyle = 'rgba(60,60,60,0.9)';
+    ctx.fillRect(L - 2, y, 1, 1);
+    ctx.fillRect(R + 1,  y, 1, 1);
+    // Inner wall pixel — glassy reflection
+    ctx.fillStyle = 'rgba(180,220,255,0.18)';
+    ctx.fillRect(L - 1, y, 1, 1);
+    ctx.fillRect(R,      y, 1, 1);
+  }
+
+  // Glass left-face shine — bright vertical streak
+  for (let y = G_TOP + 2; y < G_BOT - 4; y++) {
+    const {L} = gx(y);
+    ctx.fillStyle = 'rgba(220,240,255,0.30)';
+    ctx.fillRect(L, y, 1, 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(L + 1, y, 1, 1);
+  }
+
+  // Right-side faint reflection
+  for (let y = G_TOP + 4; y < G_BOT - 8; y++) {
+    const {R} = gx(y);
+    ctx.fillStyle = 'rgba(200,220,255,0.10)';
+    ctx.fillRect(R - 1, y, 1, 1);
+  }
+
+  // Glass bottom — thin dark line
+  ctx.fillStyle = 'rgba(50,50,50,0.9)';
+  ctx.fillRect(GX_BL - 2, G_BOT, GX_BR - GX_BL + 4, 1);
+  ctx.fillStyle = 'rgba(180,220,255,0.15)';
+  ctx.fillRect(GX_BL - 1, G_BOT + 1, GX_BR - GX_BL + 2, 1);
+
+  // Glass rim — top edge
+  ctx.fillStyle = 'rgba(80,80,80,0.85)';
+  ctx.fillRect(GX_TL - 2, G_TOP - 2, GX_TR - GX_TL + 4, 1);
+  ctx.fillStyle = 'rgba(220,240,255,0.35)';
+  ctx.fillRect(GX_TL - 2, G_TOP - 1, GX_TR - GX_TL + 4, 1);
+}
+
+function spawnBubble() {
+  const fillPx = currentFill * GLASS_H;
+  if (fillPx < 2) return;
+  const FOAM_H = fillPx > 4 ? 4 : (fillPx > 0 ? 2 : 0);
+  const liquidTop = G_BOT - fillPx;
+  const colaTop = liquidTop + FOAM_H;
+  const zone = Math.min(5, fillPx - FOAM_H - 1);
+  if (zone < 1) return;
+  const {L, R} = gx(Math.round(colaTop + 1));
+  const w = R - L - 2;
+  if (w < 1) return;
+  bubbles.push({
+    x: L + 1 + Math.random() * w,
+    y: colaTop + Math.random() * zone,
+    vy: 0.05 + Math.random() * 0.08
+  });
+  if (bubbles.length > 40) bubbles.shift();
+}
+
+function runAnimation() {
+  const diff = targetFill - currentFill;
+  const pouring = diff > 0.002;
+
+  if (pouring) {
+    currentFill += diff * 0.07;
+    // Animate pour drops: fall from nozzle to liquid surface
+    const fillPx = currentFill * GLASS_H;
+    const liquidY = G_BOT - fillPx;
+    for (const d of pourDrops) {
+      d.y += d.vy;
+      if (d.y >= liquidY) {
+        d.y = TAP_Y + Math.random() * 2;
+        spawnBubble();
+        spawnBubble();
+      }
+    }
+  } else {
+    currentFill = targetFill;
+    pourDrops = [];
+  }
+
+  // Drift bubbles upward (they float up to just under the foam)
+  const fillPx2 = currentFill * GLASS_H;
+  const FOAM_H2 = fillPx2 > 4 ? 4 : (fillPx2 > 0 ? 2 : 0);
+  const colaTop2 = G_BOT - fillPx2 + FOAM_H2;
+  for (const b of bubbles) {
+    b.y -= b.vy;
+    if (b.y < colaTop2) {
+      b.y = colaTop2 + Math.random() * Math.min(5, fillPx2 - FOAM_H2 - 1);
+    }
+  }
+
+  drawScene();
+
+  if (pouring || bubbles.length > 0) {
+    animFrame = requestAnimationFrame(runAnimation);
+  } else {
+    animFrame = null;
+    drawScene();
+  }
+}
+
+function animatePour(correctCount) {
+  targetFill = correctCount / 11;
+  // Create 4 drops staggered from nozzle
+  pourDrops = [];
+  for (let i = 0; i < 4; i++) {
+    pourDrops.push({ x: TAP_X - 0.5 + (Math.random() - 0.5), y: TAP_Y + i * 1.5, vy: 1.5 + i * 0.5 });
+  }
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animFrame = requestAnimationFrame(runAnimation);
+}
+
+// ===================== RESULTS =====================
+function showResults() {
+  document.getElementById('quizContent').style.display = 'none';
+  document.getElementById('resultsScreen').className = 'results-screen show';
+  document.getElementById('finalScore').textContent = score + '/11';
+  const rl = document.getElementById('resultList');
+  rl.innerHTML = '';
+  results.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'result-item';
+    div.innerHTML = '<span class="' + (r.correct ? 'ri' : 'rw') + '">' + (r.correct ? 'OK' : 'X') + '</span> Q' + (i+1) + ': ' + r.topic;
+    rl.appendChild(div);
+  });
+}
+
+function restartQuiz() {
+  document.getElementById('quizContent').style.display = 'block';
+  document.getElementById('resultsScreen').className = 'results-screen';
+  bubbles = []; currentFill = 0; targetFill = 0; pourDrops = [];
+  if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+  buildQuiz();
+  drawScene();
+  document.getElementById('sodaLevel').textContent = '0 / 11';
+  renderQuestion();
+}
+
+// ===================== START =====================
+buildQuiz();
+drawScene();
+renderQuestion();
+</script>
+</body>
+</html>
